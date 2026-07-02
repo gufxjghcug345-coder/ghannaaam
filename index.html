@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍺 Beers Catcher · realistic</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(145deg, #1e2b2c 0%, #162022 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+      padding: 16px;
+    }
+
+    .game-wrapper {
+      background: #2d3f3f;
+      padding: 24px 24px 30px;
+      border-radius: 60px 60px 40px 40px;
+      box-shadow: 0 20px 30px rgba(0, 0, 0, 0.7), inset 0 2px 4px rgba(255, 215, 140, 0.2);
+      border-bottom: 6px solid #b68b5c;
+      transition: 0.2s;
+    }
+
+    .game-panel {
+      background: #0f1718;
+      border-radius: 40px 40px 30px 30px;
+      padding: 20px 20px 18px;
+      box-shadow: inset 0 0 0 2px #5a6e5e, inset 0 8px 12px rgba(0,0,0,0.6);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      max-width: 600px;
+      height: auto;
+      aspect-ratio: 600 / 400;
+      background: #2c4b4b;
+      background-image: radial-gradient(circle at 20% 30%, #3d6b6b 1px, transparent 1px),
+                        radial-gradient(circle at 80% 70%, #3d6b6b 1px, transparent 1px);
+      background-size: 60px 60px, 80px 80px;
+      border-radius: 30px;
+      box-shadow: inset 0 -6px 0 #7c9c7c, inset 0 6px 10px rgba(0,0,0,0.5);
+      cursor: grab;
+      touch-action: none;
+      margin: 0 auto;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 16px 10px 0 10px;
+      color: #f5e7c8;
+      text-shadow: 0 3px 0 #1f2e2a, 0 1px 6px #00000099;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .score-box {
+      background: #1e2d28;
+      padding: 8px 22px 8px 18px;
+      border-radius: 100px;
+      font-size: 1.9rem;
+      line-height: 1;
+      box-shadow: inset 0 -4px 0 #4c6b4c, 0 6px 0 #0d1714;
+      border: 1px solid #ad8b5a;
+      color: #fadf9e;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .score-box span {
+      font-size: 1.9rem;
+    }
+
+    .beer-icon {
+      filter: drop-shadow(0 3px 2px #00000099);
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: #3a2e1e;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 60px;
+      font-weight: 700;
+      font-size: 1.2rem;
+      color: #f5e3b3;
+      box-shadow: inset 0 -6px 0 #6b4f2e, 0 6px 0 #1f1a0e;
+      cursor: pointer;
+      transition: all 0.05s linear;
+      border: 1px solid #b78d4b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      letter-spacing: 1px;
+    }
+
+    .btn:active {
+      transform: translateY(5px);
+      box-shadow: inset 0 -2px 0 #6b4f2e, 0 2px 0 #1f1a0e;
+    }
+
+    .message {
+      background: #1f2822;
+      padding: 6px 20px 6px 16px;
+      border-radius: 40px;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #e9d7a7;
+      border-left: 4px solid #dba959;
+      box-shadow: inset 0 -3px 0 #384e38;
+      min-width: 120px;
+      text-align: center;
+    }
+
+    .outfit-indicator {
+      background: #1f2822;
+      padding: 4px 16px 4px 14px;
+      border-radius: 40px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #f5dba8;
+      border-left: 3px solid #e0b06b;
+      box-shadow: inset 0 -3px 0 #384e38;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    @media (max-width: 550px) {
+      .game-wrapper { padding: 12px; }
+      .score-box { font-size: 1.5rem; padding: 6px 14px; }
+      .btn { font-size: 1rem; padding: 6px 14px; }
+      .outfit-indicator { font-size: 0.8rem; padding: 2px 12px; }
+      .message { font-size: 1rem; padding: 4px 14px; min-width: 80px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-wrapper">
+  <div class="game-panel">
+    <canvas id="gameCanvas" width="600" height="400"></canvas>
+    <div class="hud">
+      <div class="score-box">
+        <span class="beer-icon">🍺</span> <span id="scoreDisplay">0</span>
+      </div>
+      <div class="controls">
+        <div class="message" id="statusMessage">⬅️ ➡️</div>
+        <div class="outfit-indicator" id="outfitLabel">👗 dress</div>
+        <button class="btn" id="resetButton">↺ NEW</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreSpan = document.getElementById('scoreDisplay');
+    const statusMsg = document.getElementById('statusMessage');
+    const outfitLabel = document.getElementById('outfitLabel');
+
+    const W = 600, H = 400;
+    const GROUND_Y = 360;
+    const CATCHER_W = 56;
+    const CATCHER_H = 62;
+    const BEER_W = 26;
+    const BEER_H = 32;
+    const MAX_BEERS = 3;
+    const SPAWN_RATE = 26;
+    const BIKINI_SCORE = 5;
+
+    let catcher = { x: 280, y: GROUND_Y - CATCHER_H + 6 };
+    let beers = [];
+    let score = 0;
+    let gameActive = true;
+    let frameCounter = 0;
+    let spawnTimer = 0;
+    let outfit = 'dress';
+
+    let moveLeft = false;
+    let moveRight = false;
+    const MOVE_SPEED = 5.2;
+
+    function resetGame() {
+      score = 0;
+      beers = [];
+      catcher.x = 280;
+      gameActive = true;
+      frameCounter = 0;
+      spawnTimer = 0;
+      moveLeft = false;
+      moveRight = false;
+      outfit = 'dress';
+      updateScoreAndOutfit();
+      statusMsg.innerText = '🍺 Catch!';
+      statusMsg.style.color = '#e9d7a7';
+      outfitLabel.innerHTML = '👗 dress';
+    }
+
+    function updateScoreAndOutfit() {
+      scoreSpan.textContent = score;
+      if (score >= BIKINI_SCORE && outfit === 'dress') {
+        outfit = 'bikini';
+        outfitLabel.innerHTML = '👙 bikini';
+        statusMsg.innerText = '🌊 BIKINI!';
+        statusMsg.style.color = '#ffdbb5';
+      } else if (score < BIKINI_SCORE && outfit === 'bikini') {
+        outfit = 'dress';
+        outfitLabel.innerHTML = '👗 dress';
+      }
+    }
+
+    function spawnBeer() {
+      if (!gameActive) return;
+      if (beers.length >= MAX_BEERS) return;
+      const x = 20 + Math.random() * (W - BEER_W - 40);
+      const speed = 1.8 + Math.random() * 2.0;
+      beers.push({ x, y: -BEER_H - 4, w: BEER_W, h: BEER_H, speed });
+    }
+
+    function checkCatch(beer) {
+      const cx = catcher.x, cy = catcher.y;
+      const cw = CATCHER_W, ch = CATCHER_H;
+      const bx = beer.x, by = beer.y, bw = beer.w, bh = beer.h;
+      const shrink = 6;
+      return (cx + shrink < bx + bw - shrink &&
+              cx + cw - shrink > bx + shrink &&
+              cy + shrink < by + bh - shrink &&
+              cy + ch - shrink > by + shrink);
+    }
+
+    function update() {
+      if (!gameActive) return;
+
+      if (moveLeft && catcher.x > 4) catcher.x = Math.max(0, catcher.x - MOVE_SPEED);
+      if (moveRight && catcher.x < W - CATCHER_W - 4) catcher.x = Math.min(W - CATCHER_W, catcher.x + MOVE_SPEED);
+
+      spawnTimer++;
+      if (spawnTimer >= SPAWN_RATE) {
+        spawnTimer = 0;
+        spawnBeer();
+        if (beers.length < MAX_BEERS && Math.random() < 0.3) spawnBeer();
+      }
+
+      for (let i = beers.length - 1; i >= 0; i--) {
+        const beer = beers[i];
+        beer.y += beer.speed;
+
+        if (checkCatch(beer)) {
+          score++;
+          updateScoreAndOutfit();
+          statusMsg.innerText = '🍺 +1!';
+          statusMsg.style.color = '#fad98b';
+          beers.splice(i, 1);
+          continue;
+        }
+
+        if (beer.y + beer.h > GROUND_Y + 28) {
+          gameActive = false;
+          statusMsg.innerText = '💀 GAME OVER';
+          statusMsg.style.color = '#e38383';
+          beers.splice(i, 1);
+          for (let j = beers.length - 1; j >= 0; j--) beers.splice(j, 1);
+          return;
+        }
+      }
+
+      if (gameActive && beers.length === 0 && frameCounter % 10 === 0) {
+        statusMsg.innerText = '⬅️ ➡️  catch!';
+        statusMsg.style.color = '#e9d7a7';
+      } else if (gameActive && beers.length > 0 && frameCounter % 6 === 0) {
+        statusMsg.innerText = '🍺  grab it!';
+        statusMsg.style.color = '#f5e3b3';
+      }
+    }
+
+    // ---------- REALISTIC DRAWING ----------
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+
+      // floor
+      ctx.fillStyle = '#4c3b2b';
+      ctx.fillRect(0, GROUND_Y + 12, W, 20);
+      ctx.fillStyle = '#6b533a';
+      ctx.fillRect(0, GROUND_Y + 12, W, 4);
+      for (let i = 0; i < W; i += 40) {
+        ctx.fillStyle = '#7d6142';
+        ctx.fillRect(i, GROUND_Y + 20, 8, 6);
+      }
+
+      // ---- beers ----
+      for (const beer of beers) {
+        const x = beer.x, y = beer.y;
+        ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 4;
+
+        ctx.fillStyle = '#d9a343';
+        ctx.beginPath();
+        ctx.roundRect(x, y, BEER_W, BEER_H, 8);
+        ctx.fill();
+
+        ctx.shadowBlur = 6;
+        ctx.fillStyle = '#f7d88c';
+        ctx.beginPath();
+        ctx.roundRect(x + 3, y - 2, 8, 12, 4);
+        ctx.fill();
+
+        ctx.fillStyle = '#fcf3d4';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.ellipse(x + BEER_W/2, y + 6, 12, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#b8863d';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.ellipse(x + BEER_W - 4, y + 14, 8, 6, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fffbe6';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(x + 6, y + 8, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+      }
+
+      // ---- REALISTIC GIRL ----
+      const cx = catcher.x, cy = catcher.y;
+      ctx.shadowColor = 'rgba(0,0,0,0.4)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 4;
+
+      // === SKIN BASE ===
+      const skin = '#f0d5b0';
+      const skinShadow = '#dbb896';
+      const skinHighlight = '#f5e0c5';
+
+      // ---- ARMS (realistic shape) ----
+      ctx.shadowBlur = 8;
+      // left arm
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.ellipse(cx + 6, cy + 22, 8, 14, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      // right arm
+      ctx.beginPath();
+      ctx.ellipse(cx + CATCHER_W - 6, cy + 22, 8, 14, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ---- BODY (dress or bikini) ----
+      if (outfit === 'dress') {
+        // dress with realistic flow
+        const grad = ctx.createLinearGradient(cx, cy + 20, cx, cy + 52);
+        grad.addColorStop(0, '#d45a8a');
+        grad.addColorStop(0.5, '#c04a7a');
+        grad.addColorStop(1, '#a83868');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(cx + 6, cy + 22);
+        ctx.quadraticCurveTo(cx + 2, cy + 34, cx + 4, cy + 46);
+        ctx.quadraticCurveTo(cx + 10, cy + 54, cx + 28, cy + 54);
+        ctx.quadraticCurveTo(cx + 46, cy + 54, cx + 52, cy + 46);
+        ctx.quadraticCurveTo(cx + 54, cy + 34, cx + 50, cy + 22);
+        ctx.closePath();
+        ctx.fill();
+
+        // dress details - subtle pattern
+        ctx.fillStyle = 'rgba(255,200,220,0.3)';
+        for (let i = 0; i < 5; i++) {
+          ctx.beginPath();
+          ctx.arc(cx + 10 + i * 9, cy + 32 + (i % 2) * 8, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // collar
+        ctx.fillStyle = '#f5e0d0';
+        ctx.beginPath();
+        ctx.moveTo(cx + 14, cy + 22);
+        ctx.quadraticCurveTo(cx + 28, cy + 28, cx + 42, cy + 22);
+        ctx.quadraticCurveTo(cx + 28, cy + 26, cx + 14, cy + 22);
+        ctx.fill();
+      } else {
+        // BIKINI - realistic
+        const bikiniColor = '#ff4d6d';
+        const bikiniDark = '#e6385a';
+
+        // top left
+        ctx.fillStyle = bikiniColor;
+        ctx.beginPath();
+        ctx.ellipse(cx + 12, cy + 24, 10, 12, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        // top right
+        ctx.beginPath();
+        ctx.ellipse(cx + CATCHER_W - 12, cy + 24, 10, 12, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+        // center strap
+        ctx.fillStyle = bikiniDark;
+        ctx.fillRect(cx + 20, cy + 22, 16, 6);
+        // bottom
+        ctx.fillStyle = bikiniColor;
+        ctx.beginPath();
+        ctx.moveTo(cx + 10, cy + 38);
+        ctx.quadraticCurveTo(cx + 28, cy + 52, cx + 46, cy + 38);
+        ctx.quadraticCurveTo(cx + 28, cy + 48, cx + 10, cy + 38);
+        ctx.fill();
+        // belly button
+        ctx.fillStyle = '#dbb896';
+        ctx.beginPath();
+        ctx.ellipse(cx + 28, cy + 32, 2, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // subtle abs
+        ctx.strokeStyle = 'rgba(180,140,110,0.2)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx + 20, cy + 30);
+        ctx.lineTo(cx + 36, cy + 30);
+        ctx.stroke();
+      }
+
+      // ---- NECK ----
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.ellipse(cx + 28, cy + 14, 8, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ---- HEAD (realistic shape) ----
+      ctx.shadowBlur = 10;
+      // head base
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.ellipse(cx + 28, cy + 2, 20, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // jawline shadow
+      ctx.fillStyle = skinShadow;
+      ctx.beginPath();
+      ctx.ellipse(cx + 28, cy + 10, 16, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ---- REALISTIC HAIR (blonde) ----
+      ctx.shadowBlur = 6;
+      // hair base
+      const hairColor = '#e8c87a';
+      const hairDark = '#d4b060';
+      const hairLight = '#f0da90';
+
+      // back hair
+      ctx.fillStyle = hairDark;
+      ctx.beginPath();
+      ctx.ellipse(cx + 28, cy - 6, 24, 20, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // hair strands - left
+      ctx.fillStyle = hairColor;
+      ctx.beginPath();
+      ctx.ellipse(cx + 10, cy - 4, 12, 18, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      // right
+      ctx.beginPath();
+      ctx.ellipse(cx + 46, cy - 4, 12, 18, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // top hair volume
+      ctx.fillStyle = hairLight;
+      ctx.beginPath();
+      ctx.ellipse(cx + 28, cy - 14, 18, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // hair strands (detail)
+      ctx.fillStyle = hairDark;
+      for (let i = 0; i < 8; i++) {
+        const angle = i / 8 * Math.PI * 2;
+        const hx = cx + 28 + Math.cos(angle) * 16;
+        const hy = cy - 6 + Math.sin(angle) * 12;
+        ctx.beginPath();
+        ctx.ellipse(hx, hy, 2, 8, angle, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // ---- EYES (realistic) ----
+      ctx.shadowBlur = 0;
+      // eye whites
+      ctx.fillStyle = '#f8f4f0';
+      ctx.beginPath();
+      ctx.ellipse(cx + 20, cy + 1, 7, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(cx + 36, cy + 1, 7, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // irises (blue-grey)
+      ctx.fillStyle = '#5a7a9a';
+      ctx.beginPath();
+      ctx.ellipse(cx + 20, cy + 2, 4.5, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(cx + 36, cy + 2, 4.5, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // pupils
+      ctx.fillStyle = '#1a1a2e';
+      ctx.beginPath();
+      ctx.arc(cx + 21, cy + 3, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx + 37, cy + 3, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // eye highlights
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath();
+      ctx.arc(cx + 18, cy - 1, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx + 34, cy - 1, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // upper eyelid shadow
+      ctx.fillStyle = 'rgba(180,150,130,0.15)';
+      ctx.beginPath();
+      ctx.ellipse(cx + 20, cy - 2, 7, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(cx + 36, cy - 2, 7, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // eyelashes
+      ctx.strokeStyle = '#3a2a1a';
+      ctx.lineWidth = 1.2;
+      for (let side = 0; side < 2; side++) {
+        const ex = side === 0 ? 20 : 36;
+        for (let i = -3; i <= 3; i++) {
+          ctx.beginPath();
+          ctx.moveTo(ex + i * 1.5, cy - 2);
+          ctx.lineTo(ex + i * 2.5 - 1, cy - 6 - Math.abs(i) * 0.5);
+          ctx.stroke();
+        }
+      }
+
+      // ---- EYEBROWS ----
+      ctx.strokeStyle = '#c4a060';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx + 14, cy - 6);
+      ctx.quadraticCurveTo(cx + 20, cy - 10, cx + 26, cy - 6);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx + 30, cy - 6);
+      ctx.quadraticCurveTo(cx + 36, cy - 10, cx + 42, cy - 6);
+      ctx.stroke();
+
+      // ---- NOSE (subtle) ----
+      ctx.fillStyle = 'rgba(200,170,150,0.3)';
+      ctx.beginPath();
+      ctx.ellipse(cx + 28, cy + 6, 3, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(180,150,130,0.2)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx + 28, cy + 4);
+      ctx.quadraticCurveTo(cx + 32, cy + 8, cx + 28, cy + 12);
+      ctx.stroke();
+
+      // ---- MOUTH (realistic) ----
+      ctx.fillStyle = '#d4707a';
+      ctx.beginPath();
+      ctx.ellipse(cx + 28, cy + 12, 6, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // upper lip
+      ctx.fillStyle = '#c0606a';
+      ctx.beginPath();
+      ctx.ellipse(cx + 28, cy + 10, 6, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // lip highlight
+      ctx.fillStyle = 'rgba(255,200,200,0.2)';
+      ctx.beginPath();
+      ctx.ellipse(cx + 26, cy + 9, 2, 1.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ---- BLUSH ----
+      ctx.fillStyle = 'rgba(240,160,160,0.15)';
+      ctx.beginPath();
+      ctx.ellipse(cx + 12, cy + 6, 8, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(cx + 44, cy + 6, 8, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ---- SUNGLASSES (bikini mode) ----
+      if (outfit === 'bikini') {
+        ctx.shadowBlur = 4;
+        ctx.fillStyle = '#1a1a2e';
+        ctx.beginPath();
+        ctx.roundRect(cx + 8, cy - 5, 16, 10, 4);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.roundRect(cx + 32, cy - 5, 16, 10, 4);
+        ctx.fill();
+        ctx.fillStyle = '#2a2a3e';
+        ctx.fillRect(cx + 22, cy - 3, 8, 6);
+        // lens reflection
+        ctx.fillStyle = 'rgba(255,255,255,0.15)';
+        ctx.beginPath();
+        ctx.roundRect(cx + 10, cy - 3, 6, 4, 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.roundRect(cx + 34, cy - 3, 6, 4, 2);
+        ctx.fill();
+      }
+
+      // ---- HAIR ACCESSORY (flower) ----
+      ctx.shadowBlur = 6;
+      ctx.fillStyle = '#ff7b9c';
+      ctx.beginPath();
+      ctx.arc(cx + 46, cy - 10, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffb3c6';
+      for (let i = 0; i < 5; i++) {
+        const angle = i / 5 * Math.PI * 2 + 0.3;
+        ctx.beginPath();
+        ctx.arc(cx + 46 + Math.cos(angle) * 5, cy - 10 + Math.sin(angle) * 5, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#ffd700';
+      ctx.beginPath();
+      ctx.arc(cx + 46, cy - 10, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ---- NECKLACE (bikini) ----
+      if (outfit === 'bikini') {
+        ctx.shadowBlur = 2;
+        ctx.strokeStyle = '#ffd700';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(cx + 28, cy + 14, 10, 0.2, Math.PI - 0.2);
+        ctx.stroke();
+        ctx.fillStyle = '#ffd700';
+        ctx.beginPath();
+        ctx.arc(cx + 22, cy + 12, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx + 34, cy + 12, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+    }
+
+    // helper
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+      if (w < 2 * r) r = w / 2;
+      if (h < 2 * r) r = h / 2;
+      this.moveTo(x + r, y);
+      this.lineTo(x + w - r, y);
+      this.quadraticCurveTo(x + w, y, x + w, y + r);
+      this.lineTo(x + w, y + h - r);
+      this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      this.lineTo(x + r, y + h);
+      this.quadraticCurveTo(x, y + h, x, y + h - r);
+      this.lineTo(x, y + r);
+      this.quadraticCurveTo(x, y, x + r, y);
+      this.closePath();
+      return this;
+    };
+
+    function gameLoop() {
+      frameCounter++;
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ---- EVENTS ----
+    function keyDownHandler(e) {
+      const key = e.key;
+      if (key === 'ArrowLeft' || key === 'Left' || key === 'a' || key === 'A') { moveLeft = true; e.preventDefault(); }
+      else if (key === 'ArrowRight' || key === 'Right' || key === 'd' || key === 'D') { moveRight = true; e.preventDefault(); }
+      else if (key === 'r' || key === 'R') { resetGame(); e.preventDefault(); }
+      else if (key === ' ' || key === 'Space') e.preventDefault();
+    }
+
+    function keyUpHandler(e) {
+      const key = e.key;
+      if (key === 'ArrowLeft' || key === 'Left' || key === 'a' || key === 'A') { moveLeft = false; e.preventDefault(); }
+      else if (key === 'ArrowRight' || key === 'Right' || key === 'd' || key === 'D') { moveRight = false; e.preventDefault(); }
+      else if (key === ' ' || key === 'Space') e.preventDefault();
+    }
+
+    function handlePointerStart(e) {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+      if (clientX == null) return;
+      const canvasX = (clientX - rect.left) * scaleX;
+      if (canvasX < 0 || canvasX > W) return;
+      if (gameActive) catcher.x = Math.min(W - CATCHER_W, Math.max(0, canvasX - CATCHER_W/2));
+    }
+
+    function handlePointerMove(e) {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+      if (clientX == null) return;
+      const canvasX = (clientX - rect.left) * scaleX;
+      if (canvasX < 0 || canvasX > W) return;
+      if (gameActive) catcher.x = Math.min(W - CATCHER_W, Math.max(0, canvasX - CATCHER_W/2));
+    }
+
+    document.getElementById('resetButton').addEventListener('click', resetGame);
+
+    window.addEventListener('keydown', keyDownHandler);
+    window.addEventListener('keyup', keyUpHandler);
+
+    canvas.addEventListener('mousedown', handlePointerStart);
+    canvas.addEventListener('mousemove', (e) => { if (e.buttons & 1) handlePointerMove(e); });
+    canvas.addEventListener('touchstart', handlePointerStart, { passive: false });
+    canvas.addEventListener('touchmove', handlePointerMove, { passive: false });
+    canvas.addEventListener('touchend', (e) => e.preventDefault());
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    resetGame();
+    gameLoop();
+  })();
+</script>
+</body>
+</html>
